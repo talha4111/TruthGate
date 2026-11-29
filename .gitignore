@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+.env
+data/
+*.db
+*.sqlite
+*.log
+gate_report.md
+custom_suite.yaml
+dist/
+build/
+*.egg-info/

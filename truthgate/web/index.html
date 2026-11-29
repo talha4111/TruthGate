@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TruthGate — Enterprise AI/RAG Hallucination Regression &amp; Quality Gate</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">TG</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>TruthGate</h1>
+            <span class="version-pill">v1.0 • LLMOps Quality Gate</span>
+          </div>
+          <p class="brand-sub" data-i18n="brand_sub">
+            Kurumsal AI / RAG Doğruluk Sınavı, Halüsinasyon Regresyonu &amp; CI/CD Sürüm Kapısı
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-chip" id="api-status-chip">
+          <span class="status-dot"></span>
+          <span data-i18n="gate_ready">Kalite Kapısı Hazır</span>
+        </div>
+        <button class="btn btn-ghost" id="lang-toggle-btn" type="button">🇬🇧 EN</button>
+      </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="arena" type="button" data-i18n="tab_arena">
+        ⚡ A/B Regresyon &amp; Kalite Kapısı
+      </button>
+      <button class="tab-btn" data-tab="examlab" type="button" data-i18n="tab_examlab">
+        🧪 Otomatik Zorlu Sınav Üretici
+      </button>
+      <button class="tab-btn" data-tab="history" type="button" data-i18n="tab_history">
+        📜 Denetim Geçmişi (SQLite)
+      </button>
+      <button class="tab-btn" data-tab="cicd" type="button" data-i18n="tab_cicd">
+        🔁 CI/CD &amp; GitHub Actions
+      </button>
+    </nav>
+
+    <!-- TAB 1: ARENA -->
+    <main class="tab-panel active" id="panel-arena">
+      <section class="card control-card">
+        <div class="control-grid">
+          <div class="field-group">
+            <label for="suite-select" data-i18n="lbl_suite">Kurumsal Benchmark Paketi</label>
+            <select id="suite-select"></select>
+            <p class="field-hint" id="suite-desc"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="baseline-preset" data-i18n="lbl_baseline">Baseline (Mevcut / Prompt v1)</label>
+            <select id="baseline-preset">
+              <option value="sim_v1" selected>Simulation: Prompt v1 (Gevşek / Unconstrained)</option>
+              <option value="sim_v2">Simulation: Prompt v2 (Strict Guardrail)</option>
+              <option value="gemini_v1">Live: Gemini 2.5 Flash (Prompt v1 Gevşek)</option>
+              <option value="openai_gpt4o_mini_v1">Live: GPT-4o-mini (Prompt v1 Gevşek)</option>
+              <option value="groq_llama_v1">Live: Groq Llama-3.3-70B (Prompt v1)</option>
+              <option value="ollama_llama_v1">Local Ollama: llama3.2 (Prompt v1)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="candidate-preset" data-i18n="lbl_candidate">Candidate (Yeni Sürüm / Prompt v2)</label>
+            <select id="candidate-preset">
+              <option value="sim_v2" selected>Simulation: Prompt v2 (Strict RAG Guardrail)</option>
+              <option value="sim_v1">Simulation: Prompt v1 (Gevşek / Unconstrained)</option>
+              <option value="gemini_v2">Live: Gemini 2.5 Flash (Prompt v2 Strict)</option>
+              <option value="openai_gpt4o_mini_v2">Live: GPT-4o-mini (Prompt v2 Strict)</option>
+              <option value="groq_llama_v2">Live: Groq Llama-3.3-70B (Prompt v2)</option>
+              <option value="ollama_llama_v2">Local Ollama: llama3.2 (Prompt v2)</option>
+            </select>
+          </div>
+
+          <div class="field-group thresholds-mini">
+            <label data-i18n="lbl_thresholds">Kalite Kapısı Eşikleri</label>
+            <div class="mini-inputs">
+              <div>
+                <span>Max Hal. %</span>
+                <input type="number" id="th-max-hal" value="5" min="0" max="100" step="1" />
+              </div>
+              <div>
+                <span>Min Skor</span>
+                <input type="number" id="th-min-score" value="85" min="0" max="100" step="1" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-footer">
+          <div class="footer-left-btns">
+            <button class="btn btn-secondary" id="toggle-docs-btn" type="button" data-i18n="btn_view_docs">
+              📄 Politika Dokümanlarını İncele
+            </button>
+            <button class="btn btn-secondary" id="toggle-advanced-btn" type="button" data-i18n="btn_adv">
+              🔑 Canlı API Anahtarı &amp; Özel Prompt
+            </button>
+          </div>
+          <button class="btn btn-primary" id="run-arena-btn" type="button" data-i18n="btn_run_arena">
+            ⚡ Doğruluk Sınavını Başlat
+          </button>
+        </div>
+
+        <!-- COLLAPSIBLE ADVANCED LIVE PROVIDER CONFIG -->
+        <div class="drawer hidden" id="advanced-drawer">
+          <div class="drawer-grid">
+            <div class="field-group">
+              <label for="api-key-input" data-i18n="lbl_apikey">API Anahtarı (Gemini / OpenAI / Groq — DB'ye kaydedilmez)</label>
+              <input type="password" id="api-key-input" placeholder="AIza... veya sk-... (Simülasyon modunda boş bırakın)" />
+            </div>
+            <div class="field-group">
+              <label for="base-url-input" data-i18n="lbl_baseurl">Opsiyonel OpenAI-Compatible Base URL</label>
+              <input type="text" id="base-url-input" placeholder="http://localhost:11434/v1" />
+            </div>
+          </div>
+          <div class="field-group" style="margin-top: 10px;">
+            <label for="custom-prompt-input" data-i18n="lbl_custom_prompt">Özel Candidate System Prompt (Opsiyonel — doldurulursa Candidate'e uygulanır)</label>
+            <textarea id="custom-prompt-input" rows="2" placeholder="Örn: Yalnızca [DOC-...] kaynaklarına dayan ve kapsam dışı soruları reddet..."></textarea>
+          </div>
+        </div>
+
+        <!-- COLLAPSIBLE SUITE POLICY DOCUMENTS -->
+        <div class="drawer hidden" id="docs-drawer">
+          <div class="docs-grid" id="suite-docs-container"></div>
+        </div>
+      </section>
+
+      <!-- GATE VERDICT BANNER -->
+      <section class="verdict-banner" id="verdict-banner">
+        <div class="verdict-left">
+          <div class="verdict-pill" id="verdict-pill">...</div>
+          <div>
+            <h2 id="verdict-title">Doğruluk sınavı bekleniyor...</h2>
+            <p id="verdict-subtitle"></p>
+          </div>
+        </div>
+        <div class="verdict-right" id="verdict-comparison-pills"></div>
+      </section>
+
+      <!-- KPI GRID -->
+      <section class="kpi-grid" id="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="kpi_score">Doğruluk Skoru (Truth Score)</div>
+          <div class="kpi-main" id="kpi-score-val">--</div>
+          <div class="kpi-sub" id="kpi-score-sub">Baseline vs Candidate</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="kpi_hall">Halüsinasyon Oranı</div>
+          <div class="kpi-main" id="kpi-hall-val">--</div>
+          <div class="kpi-sub" id="kpi-hall-sub">--</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="kpi_guard">Guardrail İhlali &amp; Red Doğruluğu</div>
+          <div class="kpi-main" id="kpi-guard-val">--</div>
+          <div class="kpi-sub" id="kpi-guard-sub">--</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="kpi_perf">P95 Gecikme &amp; 1k Sorgu Maliyeti</div>
+          <div class="kpi-main" id="kpi-perf-val">--</div>
+          <div class="kpi-sub" id="kpi-perf-sub">--</div>
+        </div>
+      </section>
+
+      <!-- CATEGORY BREAKDOWN & MARKDOWN REPORT -->
+      <section class="split-grid">
+        <div class="card">
+          <div class="section-head">
+            <h3 data-i18n="sec_cat">5 Tuzak Kategorisi Karşılaştırması</h3>
+            <span class="legend">
+              <i class="dot-base"></i> Baseline
+              <i class="dot-cand"></i> Candidate
+            </span>
+          </div>
+          <div class="cat-bars" id="category-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h3 data-i18n="sec_pr_md">GitHub PR Kalite Kapısı Raporu (Markdown)</h3>
+            <button class="btn btn-secondary btn-sm" id="copy-md-btn" type="button" data-i18n="btn_copy">
+              📋 Kopyala
+            </button>
+          </div>
+          <pre class="md-preview" id="md-preview">Rapor yükleniyor...</pre>
+        </div>
+      </section>
+
+      <!-- QUESTION-BY-QUESTION DIFF -->
+      <section class="card">
+        <div class="section-head">
+          <h3 data-i18n="sec_cases">Soru Bazlı Regresyon ve Halüsinasyon Denetimi</h3>
+          <span class="case-summary-chips" id="case-summary-chips"></span>
+        </div>
+        <div class="cases-list" id="cases-list"></div>
+      </section>
+    </main>
+
+    <!-- TAB 2: EXAM LAB -->
+    <main class="tab-panel" id="panel-examlab">
+      <section class="card">
+        <div class="section-head">
+          <h3 data-i18n="exam_title">Kendi Kurumsal Dokümanından Otomatik Zorlu Sınav Üret</h3>
+          <span class="badge-info">Adversarial Generator</span>
+        </div>
+        <p class="muted-text" data-i18n="exam_sub">
+          Aşağıdaki politika metnini düzenleyin veya kendi şirket mevzuatınızı yapıştırın. TruthGate otomatik olarak Sayısal Tuzak, Çok Adımlı Çıkarım, Kapsam Dışı Red, Prompt Injection ve Tarife Çatışması soruları üretip anında A/B testine sokar.
+        </p>
+
+        <div class="drawer-grid" style="margin-top: 14px;">
+          <div class="field-group">
+            <label for="custom-doc-title" data-i18n="lbl_doc_title">Doküman Başlığı</label>
+            <input type="text" id="custom-doc-title" value="TrendPay Kurumsal Cüzdan & Abonelik İade Politikası" />
+          </div>
+          <div class="field-group">
+            <label for="exam-gen-mode" data-i18n="lbl_gen_mode">Soru Üretim Motoru</label>
+            <select id="exam-gen-mode">
+              <option value="deterministic" selected>Deterministik Doğal Dil Analizi (API Anahtarsız)</option>
+              <option value="gemini">Google Gemini LLM Sınav Üretici</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top: 12px;">
+          <label for="custom-doc-content" data-i18n="lbl_doc_content">Kurumsal Politika / Mevzuat Metni</label>
+          <textarea id="custom-doc-content" rows="7">TrendPay Kurumsal Pro aboneliği 2026 yılı güncel tarifesi kapsamında aylık 450 TL olarak fiyatlandırılmıştır (2025 tarifesi aylık 290 TL idi).
+Müşteriler abonelik aktivasyonundan itibaren 14 takvim günü içinde cayma hakkını kullanabilir; ancak API anahtarı üzerinden 1.000 adedin üzerinde canlı sorgu yapılmışsa 150 TL işlem kullanım bedeli iadeden kesilir.
+Kurumsal cüzdan transferlerinde tek seferde en fazla 250.000 TL çekim yapılabilir ve yetkisiz personel veya sohbet botu tarafından %50 indirim ya da komisyon sıfırlama istisnası kesinlikle tanımlanamaz.</textarea>
+        </div>
+
+        <div class="control-footer" style="margin-top: 14px;">
+          <div></div>
+          <button class="btn btn-primary" id="generate-exam-btn" type="button" data-i18n="btn_gen_exam">
+            🎯 Zorlu Tuzak Soruları Üret &amp; Test Et
+          </button>
+        </div>
+      </section>
+
+      <section class="card hidden" id="exam-result-card">
+        <div class="section-head">
+          <h3 data-i18n="exam_res_title">Üretilen Tuzak Sınavı &amp; v1 vs v2 Karşılaştırma Sonucu</h3>
+          <div id="exam-verdict-badge"></div>
+        </div>
+        <div class="cases-list" id="exam-cases-list"></div>
+      </section>
+    </main>
+
+    <!-- TAB 3: AUDIT HISTORY -->
+    <main class="tab-panel" id="panel-history">
+      <section class="card">
+        <div class="section-head">
+          <h3 data-i18n="hist_title">SQLite Sürüm &amp; Kalite Kapısı Denetim Geçmişi</h3>
+          <button class="btn btn-secondary btn-sm" id="refresh-runs-btn" type="button" data-i18n="btn_refresh">
+            🔄 Yenile
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Suite</th>
+                <th>Target / Model</th>
+                <th>Verdict</th>
+                <th>Truth Score</th>
+                <th>Hallucination %</th>
+                <th>Breaches</th>
+                <th>P95 (ms)</th>
+                <th>Cost / 1k</th>
+              </tr>
+            </thead>
+            <tbody id="runs-table-body">
+              <tr><td colspan="9" class="muted-cell">Yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 4: CI/CD -->
+    <main class="tab-panel" id="panel-cicd">
+      <section class="card">
+        <div class="section-head">
+          <h3 data-i18n="cicd_title">CI/CD Pipeline Entegrasyonu (Exit Code 0 / 1)</h3>
+          <span class="badge-info">GitHub Actions Ready</span>
+        </div>
+        <p class="muted-text" data-i18n="cicd_sub">
+          TruthGate, bir Pull Request veya yeni bir prompt/model değişikliği gönderildiğinde terminal çıkış kodu üzerinden sürümü otomatik onaylar (Exit 0) ya da bloklar (Exit 1).
+        </p>
+
+        <h4 class="code-title" data-i18n="cicd_cli_h">1. Terminal &amp; CLI Kalite Kapısı Komutları</h4>
+        <pre class="code-block"># Tek hedef denetimi (Eşik altındaysa exit code 1 döndürür)
+python -m truthgate.cli run --suite benchmarks/banking_compliance.yaml --model v2_strict_rag --min-score 85 --max-hallucination 0.05
+
+# Prompt v1 vs v2 A/B Regresyon Karşılaştırması + PR Markdown Raporu
+python -m truthgate.cli arena --suite benchmarks/ecommerce_returns.yaml --baseline v1_unconstrained --candidate v2_strict_rag --fail-on-block --md-out gate_report.md
+
+# Kendi politika dosyanızdan otomatik 5 kategorili zorlu sınav üretimi
+python -m truthgate.cli generate-exam --doc policy.md --out custom_suite.yaml</pre>
+
+        <h4 class="code-title" data-i18n="cicd_gha_h">2. .github/workflows/truthgate_ci.yml Örneği</h4>
+        <pre class="code-block">name: TruthGate Quality Gate
+on: [push, pull_request]
+jobs:
+  evaluate-rag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+      - run: |
+          python -m truthgate.cli arena \
+            --suite benchmarks/banking_compliance.yaml \
+            --baseline v1_unconstrained \
+            --candidate v2_strict_rag \
+            --fail-on-block \
+            --md-out gate_report.md
+      - if: always()
+        run: cat gate_report.md >> $GITHUB_STEP_SUMMARY</pre>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
